@@ -5,6 +5,14 @@ import io.psyllabus.platform.auth.dto.request.RegisterRequest;
 import io.psyllabus.platform.auth.dto.responses.UserResponse;
 import io.psyllabus.platform.auth.enums.UserType;
 import io.psyllabus.platform.auth.services.AuthService;
+import io.psyllabus.platform.auth.services.AccountCredentialService;
+import io.psyllabus.platform.auth.dto.responses.CredentialHandover;
+import io.psyllabus.platform.auth.enums.CredentialDelivery;
+import io.psyllabus.platform.academic.repository.AcademicTermRepository;
+import io.psyllabus.platform.academic.repository.TeacherAssignmentRepository;
+import io.psyllabus.platform.academic.repository.SubjectRepository;
+import io.psyllabus.platform.academic.repository.SubjectCategoryRepository;
+import io.psyllabus.platform.staff.repository.StaffRepository;
 import io.psyllabus.platform.common.util.TenantContext;
 import io.psyllabus.platform.student.dto.request.StudentCreateRequest;
 import io.psyllabus.platform.student.dto.responses.StudentResponse;
@@ -38,7 +46,13 @@ class StudentServiceImplTest {
         StudentMapper studentMapper = mock(StudentMapper.class);
         AuditService auditService = mock(AuditService.class);
 
-        StudentServiceImpl service = new StudentServiceImpl(studentRepository, authService, studentMapper, auditService);
+        AccountCredentialService credentialService = mock(AccountCredentialService.class);
+
+        StudentServiceImpl service = new StudentServiceImpl(
+                studentRepository, authService, studentMapper, auditService,
+                mock(AcademicTermRepository.class), mock(TeacherAssignmentRepository.class),
+                mock(SubjectRepository.class), mock(SubjectCategoryRepository.class),
+                mock(StaffRepository.class), credentialService);
 
         UUID tenantId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
@@ -68,10 +82,13 @@ class StudentServiceImplTest {
         when(studentMapper.toEntity(request)).thenReturn(student);
         when(studentRepository.save(student)).thenReturn(student);
         when(studentMapper.toResponse(student)).thenReturn(
-                new StudentResponse(student.getId(), userId, "ADM12345", "Thomas", "Wambua", StudentStatus.ACTIVE)
+                new StudentResponse(student.getId(), userId, "ADM12345", "Thomas", "Wambua", StudentStatus.ACTIVE, null)
         );
+        when(credentialService.newTemporaryPassword()).thenReturn("Tmp#Pass2word99x");
+        when(credentialService.deliverInitialCredentials(userId, "Tmp#Pass2word99x"))
+                .thenReturn(CredentialHandover.manual("Tmp#Pass2word99x"));
 
-        service.enrollStudent(request);
+        StudentResponse response = service.enrollStudent(request);
 
         ArgumentCaptor<RegisterRequest> captor = ArgumentCaptor.forClass(RegisterRequest.class);
         verify(authService).register(captor.capture());
@@ -80,5 +97,9 @@ class StudentServiceImplTest {
                 "adm12345+" + tenantId + "@noemail.psyllabus.internal",
                 captor.getValue().email()
         );
+        // The generated password is used for registration and handed back once for manual delivery
+        assertEquals("Tmp#Pass2word99x", captor.getValue().password());
+        assertEquals(CredentialDelivery.MANUAL, response.credentials().delivery());
+        assertEquals("Tmp#Pass2word99x", response.credentials().initialPassword());
     }
 }
