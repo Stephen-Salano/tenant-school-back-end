@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (2026-12, PR #96 and the hand-off docs)
+- **Email**: SMTP delivery (Resend in prod, Mailtrap sandbox in dev) replaces the Resend SDK. Platform emails use the platform account; school emails use the school's own Resend key and channel settings.
+- **Email**: Transactional outbox (`outbox_messages`, V20) and `OutboxRelay`, so emails are queued in the same transaction as the change that triggers them.
+- **Auth**: Random temporary passwords for every new account, delivered by the `ACCOUNT_WELCOME` email or returned once in the create response. New endpoint `POST /api/v1/admin/users/{userId}/reset-credentials`.
+- **Onboarding**: Welcome email for school admins on provisioning, and a confirmation email after the first password change.
+- **DB**: `V1__baseline_schema.sql`, so an empty database migrates from scratch; `V21` adds `import_jobs.row_outcomes`.
+- **Tests**: Testcontainers PostgreSQL tests for fresh install, upgrade from V13 and outbox rollback.
+- **Tooling**: `tools/export_postman_from_source.py`, which generates a Postman collection from the controllers.
+- **Docs**: `docs/` with local development, architecture, configuration, database and deployment guides, the manual testing guide and the design specs; `.env.example`.
+
+### Changed (2026-12)
+- **Email**: The listener sends synchronously and marks a message processed only after SMTP accepts it. Failures retry, then go to the DLQ.
+- **Config**: Startup validates only the active email provider's settings. Prod defaults to `EMAIL_PROVIDER=resend`.
+- **Auth**: Phone-number login only works when exactly one account in the school uses the number.
+- **Dev seed**: Seeded staff, students and guardians log in with `Teacher@123` / `Student@123` / `Parent@123`.
+
+### Fixed (2026-12)
+- **Security**: Guardians no longer get their email or phone number as a password, and the `@` exemption in the password policy is removed. Passwords over 72 bytes are rejected.
+- **DB**: V11 referenced the wrong column (`admission_date` instead of the mapped `addmission_date`).
+- **Infra**: `compose.yaml` no longer hard-codes a developer's home directory for Alloy logs. Prometheus now scrapes the management port (9091) and can reach the host on Linux.
+
 ### Added
 - **Security**: Implemented `PlatformKeyFilter` to protect critical endpoints (`/api/schools/onboard`, `/api/platform/**`) using `X-Platform-Key`.
 - **Security**: Added timing-safe comparison for API keys to prevent side-channel attacks.
