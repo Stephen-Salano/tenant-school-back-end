@@ -1,38 +1,28 @@
 package io.psyllabus.platform.messaging.service;
 
-import com.resend.Resend;
 import io.psyllabus.platform.messaging.dto.EmailMessage;
 
 /**
- * Sends transactional emails via Resend.
+ * Renders and delivers transactional emails over SMTP.
  *
- * <p>Callers publish an {@link EmailMessage} to the RabbitMQ queue.
- * The listener picks it up and delegates here — never call this directly
- * from a controller or import listener.
+ * <p>Delivery is synchronous: a call returns only after the SMTP server accepted the
+ * message, and any failure is thrown. Callers on the RabbitMQ listener path rely on this
+ * so a failed send is retried by the broker and eventually dead-lettered, instead of
+ * being acknowledged and lost.
+ *
+ * <p>Producers never call this directly: they enqueue an {@link EmailMessage} through
+ * {@code OutboxService}, and {@code EmailNotificationListener} delegates here.
  */
 public interface EmailService {
-    /**
-     * Render the template and deliver via the platform Resend client.
-     *
-     * @param message the typed email payload; must not contain plaintext passwords
-     */
-    void send(EmailMessage message);
 
     /**
-     * Render the template and deliver via a specific Resend client.
-     * Used by the listener after resolving the correct client (platform vs tenant).
+     * Render {@code message} and deliver it through {@code route}.
      *
-     * @param message the typed email payload
-     * @param client  the Resend client to use for delivery
+     * @throws io.psyllabus.platform.common.exception.MessagingException if SMTP delivery fails (retryable)
+     * @throws EmailRenderException if the template cannot be rendered (not retryable)
      */
-    void send(EmailMessage message, Resend client);
+    void send(EmailMessage message, MailRoute route);
 
-    /**
-     * Convenience method to send an inquiry to the Psyllabus support team.
-     *
-     * @param from    the school admin's email address
-     * @param subject the subject of the inquiry
-     * @param body    the inquiry content
-     */
+    /** Deliver an inquiry to the Psyllabus support mailbox through the platform route. */
     void sendToSupport(String from, String subject, String body);
 }

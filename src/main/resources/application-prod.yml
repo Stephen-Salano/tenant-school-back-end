@@ -54,10 +54,20 @@ management:
       exposure:
         include: health, prometheus
 
-resend:
-  api-key: ${RESEND_API_KEY}       # no fallback — fails fast if not set
-  from: ${RESEND_FROM:noreply@psyllabus.co.ke}
-  support-email: ${SUPPORT_EMAIL:support@psyllabus.co.ke}
+app:
+  email:
+    # Production keeps sending through Resend unless EMAIL_PROVIDER=mailtrap is set.
+    # Only the selected provider's variables are required.
+    provider: ${EMAIL_PROVIDER:resend}
+    from: ${RESEND_FROM:noreply@psyllabus.co.ke}
+    support-email: ${SUPPORT_EMAIL:support@psyllabus.co.ke}
+    resend:
+      password: ${RESEND_API_KEY:}
+    mailtrap:
+      host: ${MAILTRAP_PROD_HOST:live.smtp.mailtrap.io}
+      port: ${MAILTRAP_PROD_PORT:587}
+      username: ${MAILTRAP_PROD_USERNAME:}
+      password: ${MAILTRAP_PROD_PASSWORD:}
 
 platform:
   api-key: ${PLATFORM_API_KEY}     # no fallback — fails fast if not set

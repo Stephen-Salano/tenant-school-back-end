@@ -7,10 +7,12 @@ import io.psyllabus.platform.auth.dto.responses.LoginResponse;
 import io.psyllabus.platform.auth.dto.responses.UserResponse;
 import io.psyllabus.platform.auth.entities.RefreshToken;
 import io.psyllabus.platform.auth.entities.User;
+import io.psyllabus.platform.auth.enums.UserType;
 import io.psyllabus.platform.auth.repository.UserRepository;
 import io.psyllabus.platform.common.constants.AuthConstants;
 import io.psyllabus.platform.common.exception.*;
 import io.psyllabus.platform.common.util.TenantContext;
+import io.psyllabus.platform.onboarding.service.OnboardingNotificationService;
 import io.psyllabus.platform.platformadmin.entities.PlatformAdmin;
 import io.psyllabus.platform.platformadmin.repositories.PlatformAdminRepository;
 import io.psyllabus.platform.school.entities.School;
@@ -22,7 +24,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -50,6 +54,7 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenService refreshTokenService;
     private final StringRedisTemplate redisTemplate;
     private final CacheManager cacheManager;
+    private final OnboardingNotificationService onboardingNotificationService;
 
     @Override
     public AuthResult login(LoginRequest request) {
@@ -69,8 +74,9 @@ public class AuthServiceImpl implements AuthService {
 
         log.debug("Login for tenant: {} ({})", school.getName(), school.getId());
 
-        // Step 3: Find user by identifier (username, email, or admission number)
+        // Step 3: Find user by identifier (username/admission number or email), then by phone
         User user = userRepository.findByIdentifierAndTenantId(request.username(), tenantId)
+                .or(() -> findUniqueByPhone(request.username(), tenantId))
                 .orElseThrow(() -> new UnauthorizedException("Invalid credentials"));
 
         // Step 4: Verify Password
@@ -177,6 +183,10 @@ public class AuthServiceImpl implements AuthService {
 
         updateUserPassword(user, newPassword);
         invalidateResetToken(changeToken);
+
+        if (user.getUserType() == UserType.ADMIN) {
+            onboardingNotificationService.queueAdminPasswordSetConfirmation(user);
+        }
 
         return generateAuthResult(user);
     }
@@ -290,6 +300,24 @@ public class AuthServiceImpl implements AuthService {
         );
         // return the AuthResult
         return new AuthResult(limitedResponse, null);
+    }
+
+    /**
+     * Phone is a login identifier only when exactly one account in the school uses it.
+     * Registration allows shared numbers (e.g. a parent who is also staff), so an
+     * ambiguous phone is rejected rather than guessing which account was meant.
+     */
+    private Optional<User> findUniqueByPhone(String phone, UUID tenantId) {
+        if (phone == null || phone.isBlank()) {
+            return Optional.empty();
+        }
+        List<User> matches = userRepository.findAllByPhoneAndTenantId(phone.trim(), tenantId);
+        if (matches.size() > 1) {
+            log.warn("Ambiguous phone login rejected for tenant {} ({} accounts)", tenantId, matches.size());
+            throw new UnauthorizedException(
+                    "Multiple accounts share this phone number; sign in with your username or email");
+        }
+        return matches.stream().findFirst();
     }
 
     private String validateResetToken(String changeToken) {

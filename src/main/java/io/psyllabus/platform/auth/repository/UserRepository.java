@@ -81,6 +81,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      */
     Optional<User> findByIdAndTenantId(UUID id, UUID tenantId);
 
+    /** Login-by-phone lookup; more than one match means the phone is ambiguous. */
+    List<User> findAllByPhoneAndTenantId(String phone, UUID tenantId);
+
     /**
      * Batch load users within a tenant.
      */
@@ -94,5 +97,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      * @return count of users
      */
     long countByTenantIdAndUserType(UUID tenantId, UserType userType);
+
+    List<User> findAllByTenantIdAndUserType(UUID tenantId, UserType userType);
 
 }

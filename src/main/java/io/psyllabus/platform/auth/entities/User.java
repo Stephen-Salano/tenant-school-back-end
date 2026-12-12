@@ -58,6 +58,7 @@ public class User extends Auditable implements UserDetails {
     private String hashedPassword;
 
     @Column(name = "must_change_password")
+    @Builder.Default
     private Boolean mustChangePassword = true;
 
     @Column(name = "first_name", nullable = false, length = 100)

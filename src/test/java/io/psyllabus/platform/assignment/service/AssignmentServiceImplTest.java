@@ -115,6 +115,7 @@ class AssignmentServiceImplTest {
                 eq(staffId), eq(classId), eq(subjectId), eq(termId), eq(tenantId), any()))
                 .thenReturn(true);
         when(assignmentRepository.save(any(Assignment.class))).thenReturn(saved);
+        when(assignmentRepository.findDetailById(assignmentId, tenantId)).thenAnswer(inv -> Optional.of(detailOf(saved)));
         when(assignmentAttachmentRepository.findAllByAssignmentIdAndTenantId(assignmentId, tenantId)).thenReturn(List.of());
 
         AssignmentDetailResponse response = assignmentService.createAssignment(
@@ -164,13 +165,10 @@ class AssignmentServiceImplTest {
 
         when(staffRepository.findByUserIdAndTenantId(userId, tenantId)).thenReturn(Optional.of(staff));
         when(assignmentRepository.findByIdAndTenantId(assignmentId, tenantId)).thenReturn(Optional.of(assignment));
+        when(assignmentRepository.findDetailById(assignmentId, tenantId)).thenAnswer(inv -> Optional.of(detailOf(assignment)));
         when(teacherAssignmentRepository.existsByStaffIdAndClassIdAndSubjectIdAndAcademicTermIdAndTenantIdAndStatus(
                 eq(staffId), eq(classId), eq(subjectId), eq(termId), eq(tenantId), any()))
                 .thenReturn(true);
-        when(staffRepository.findByIdAndTenantId(staffId, tenantId)).thenReturn(Optional.of(staff));
-        when(schoolClassRepository.findByIdAndTenantId(classId, tenantId)).thenReturn(Optional.of(SchoolClass.builder().id(classId).tenantId(tenantId).name("Grade 5").build()));
-        when(subjectRepository.findByIdAndTenantId(subjectId, tenantId)).thenReturn(Optional.of(Subject.builder().id(subjectId).tenantId(tenantId).name("Math").build()));
-        when(academicTermRepository.findByIdAndTenantId(termId, tenantId)).thenReturn(Optional.of(AcademicTerm.builder().id(termId).tenantId(tenantId).name("Term 2").build()));
         when(assignmentAttachmentRepository.findAllByAssignmentIdAndTenantId(assignmentId, tenantId)).thenReturn(List.of());
 
         AssignmentDetailResponse response = assignmentService.publishAssignment(assignmentId, userId);
@@ -236,5 +234,15 @@ class AssignmentServiceImplTest {
         verify(assignmentSubmissionRepository).countSubmissionsByAssignmentIds(List.of(assignmentId), tenantId);
         verify(assignmentAttachmentRepository).countByAssignmentIds(List.of(assignmentId), tenantId);
         verify(assignmentAttachmentRepository, never()).countByAssignmentIdAndTenantId(any(), any());
+    }
+
+    /** Mirrors the projection returned by AssignmentRepository.findDetailById for the entity's current state. */
+    private static AssignmentDetailResponse detailOf(Assignment a) {
+        return new AssignmentDetailResponse(
+                a.getId(), a.getClassId(), "Class", a.getSubjectId(), "Subject",
+                a.getAcademicTermId(), a.getStaffId(), "Jane Teacher", a.getTitle(), a.getDescription(),
+                a.getInstructions(), a.getAssignmentType(), a.getMaxScore(), a.getDueDate(), a.getPostedAt(),
+                a.getClosedAt(), a.getArchivedAt(), a.getStatus(), List.of()
+        );
     }
 }

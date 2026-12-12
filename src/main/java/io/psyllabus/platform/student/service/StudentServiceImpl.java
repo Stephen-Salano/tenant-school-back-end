@@ -17,6 +17,8 @@ import io.psyllabus.platform.common.exception.DuplicateResourceException;
 import io.psyllabus.platform.common.exception.ResourceNotFoundException;
 import io.psyllabus.platform.common.exception.ValidationException;
 import io.psyllabus.platform.common.util.TenantContext;
+import io.psyllabus.platform.auth.services.AccountCredentialService;
+import io.psyllabus.platform.auth.services.AccountCredentialServiceImpl;
 import io.psyllabus.platform.staff.repository.StaffRepository;
 import io.psyllabus.platform.student.dto.request.StudentCreateRequest;
 import io.psyllabus.platform.student.dto.request.StudentUpdateRequest;
@@ -58,6 +60,7 @@ public class StudentServiceImpl implements StudentService {
     private final SubjectRepository subjectRepository;
     private final SubjectCategoryRepository subjectCategoryRepository;
     private final StaffRepository staffRepository;
+    private final AccountCredentialService accountCredentialService;
 
     @Override
     @CacheEvict(value = "userClaims", key = "#result.userId", condition = "#result != null && #result.userId != null")
@@ -74,10 +77,12 @@ public class StudentServiceImpl implements StudentService {
         }
 
         // Create user account
+        String userEmail = resolveUserEmail(request, tenantId);
+        String tempPassword = accountCredentialService.newTemporaryPassword();
         RegisterRequest userRequest = new RegisterRequest(
-                request.admissionNumber(), // username = admission number
-                resolveUserEmail(request, tenantId),
-                request.admissionNumber(), // default password = admission number
+                request.admissionNumber(),
+                userEmail,
+                tempPassword,
                 request.firstName(),
                 request.lastName(),
                 request.phone(),
@@ -105,7 +110,8 @@ public class StudentServiceImpl implements StudentService {
                 "New student enrolled and linked to user account"
         );
 
-        return studentMapper.toResponse(student);
+        var credentials = accountCredentialService.deliverInitialCredentials(userResponse.id(), tempPassword);
+        return studentMapper.toResponse(student).withCredentials(credentials);
     }
 
     // TODO: Finish this setup once guardian setup has been established
@@ -277,6 +283,6 @@ public class StudentServiceImpl implements StudentService {
         return request.admissionNumber().trim().toLowerCase(Locale.ROOT)
                 + "+"
                 + tenantId
-                + "@noemail.psyllabus.internal";
+                + AccountCredentialServiceImpl.PLACEHOLDER_EMAIL_DOMAIN;
     }
 }

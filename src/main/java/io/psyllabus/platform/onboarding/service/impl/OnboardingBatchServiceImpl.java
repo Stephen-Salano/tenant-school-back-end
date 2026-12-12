@@ -11,6 +11,7 @@ import io.psyllabus.platform.academic.service.ClassService;
 import io.psyllabus.platform.academic.service.TeacherAssignmentService;
 import io.psyllabus.platform.audit.enums.AuditAction;
 import io.psyllabus.platform.audit.service.AuditService;
+import io.psyllabus.platform.auth.dto.responses.CredentialHandover;
 import io.psyllabus.platform.branch.entities.Branch;
 import io.psyllabus.platform.branch.repository.BranchRepository;
 import io.psyllabus.platform.common.annotation.SystemProcess;
@@ -118,9 +119,9 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
             Map<String, String> row = rows.get(offset);
             int rowNumber = job.getProcessedRows() + offset + 1;
             try {
-                String identifier = self.processOneStaffRow(row, tenantId);
+                ImportedRow imported = self.processOneStaffRow(row, tenantId);
                 successes++;
-                outcomes.add(new ImportRowOutcome(rowNumber, "SUCCESS", identifier, "Created successfully"));
+                outcomes.add(new ImportRowOutcome(rowNumber, "SUCCESS", imported.identifier(), imported.message()));
             } catch (Exception ex) {
                 ImportErrorDetail error = toRowError(rowNumber, ex);
                 errors.add(error);
@@ -154,9 +155,9 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
             Map<String, String> row = rows.get(offset);
             int rowNumber = job.getProcessedRows() + offset + 1;
             try {
-                String identifier = self.processOneStudentRow(row, tenantId);
+                ImportedRow imported = self.processOneStudentRow(row, tenantId);
                 successes++;
-                outcomes.add(new ImportRowOutcome(rowNumber, "SUCCESS", identifier, "Enrolled successfully"));
+                outcomes.add(new ImportRowOutcome(rowNumber, "SUCCESS", imported.identifier(), imported.message()));
             } catch (Exception ex) {
                 ImportErrorDetail error = toRowError(rowNumber, ex);
                 errors.add(error);
@@ -246,7 +247,7 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
         return job;
     }
 
-    private String createStaffFromRow(Map<String, String> row, UUID tenantId) {
+    private ImportedRow createStaffFromRow(Map<String, String> row, UUID tenantId) {
         String employeeNumber = normalize(row.get("employee_number"));
         if (employeeNumber.isBlank()) {
             employeeNumber = identifierService.generateStaffId(tenantId);
@@ -269,7 +270,8 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
         ));
 
         createImportedTeachingAssignments(created.id(), subjectGroupId, row, tenantId);
-        return employeeNumber;
+        return new ImportedRow(employeeNumber,
+                "Created successfully. " + credentialNote(List.of(new AccountNote("staff", created.credentials()))));
     }
 
     private void createImportedTeachingAssignments(UUID staffId, UUID subjectGroupId, Map<String, String> row, UUID tenantId) {
@@ -327,7 +329,7 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
         }
     }
 
-    private String createStudentAndGuardiansFromRow(Map<String, String> row, UUID tenantId) {
+    private ImportedRow createStudentAndGuardiansFromRow(Map<String, String> row, UUID tenantId) {
         String admissionNumber = normalize(row.get("admission_number"));
         if (admissionNumber.isBlank()) {
             admissionNumber = identifierService.generateStudentId(tenantId);
@@ -350,7 +352,10 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
                 blankToNull(normalize(row.get("medical_conditions")))
         ));
 
-        Guardian guardian1 = getOrCreateGuardian(
+        List<AccountNote> notes = new ArrayList<>();
+        notes.add(new AccountNote("student", studentResponse.credentials()));
+
+        GuardianCreationResult result1 = getOrCreateGuardian(
                 required(row, "guardian1_first_name"),
                 required(row, "guardian1_last_name"),
                 required(row, "guardian1_phone"),
@@ -358,14 +363,17 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
                 required(row, "guardian1_relationship"),
                 tenantId
         );
-        linkGuardianToStudent(studentResponse.id(), guardian1, tenantId);
+        linkGuardianToStudent(studentResponse.id(), result1.guardian(), tenantId);
+        if (result1.credentials() != null) {
+            notes.add(new AccountNote("guardian 1", result1.credentials()));
+        }
 
         boolean hasGuardian2 = !normalize(row.get("guardian2_first_name")).isBlank()
                 || !normalize(row.get("guardian2_last_name")).isBlank()
                 || !normalize(row.get("guardian2_phone")).isBlank()
                 || !normalize(row.get("guardian2_email")).isBlank();
         if (hasGuardian2) {
-            Guardian guardian2 = getOrCreateGuardian(
+            GuardianCreationResult result2 = getOrCreateGuardian(
                     required(row, "guardian2_first_name"),
                     required(row, "guardian2_last_name"),
                     required(row, "guardian2_phone"),
@@ -373,12 +381,42 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
                     required(row, "guardian2_relationship"),
                     tenantId
             );
-            linkGuardianToStudent(studentResponse.id(), guardian2, tenantId);
+            linkGuardianToStudent(studentResponse.id(), result2.guardian(), tenantId);
+            if (result2.credentials() != null) {
+                notes.add(new AccountNote("guardian 2", result2.credentials()));
+            }
         }
-        return admissionNumber;
+        return new ImportedRow(admissionNumber, "Enrolled successfully. " + credentialNote(notes));
     }
 
-    private Guardian getOrCreateGuardian(
+    /** {@code credentials} is null when an existing guardian was reused. */
+    private record GuardianCreationResult(Guardian guardian, CredentialHandover credentials) {}
+
+    private record AccountNote(String label, CredentialHandover credentials) {}
+
+    /**
+     * Human-readable credential summary for the import report. Passwords are never
+     * included: manual-handover accounts get a fresh one via the reset-credentials endpoint.
+     */
+    static String credentialNote(List<AccountNote> notes) {
+        List<String> emailed = new ArrayList<>();
+        List<String> manual = new ArrayList<>();
+        for (AccountNote n : notes) {
+            if (n.credentials() == null) continue;
+            (n.credentials().isManual() ? manual : emailed).add(n.label());
+        }
+        StringBuilder sb = new StringBuilder();
+        if (!emailed.isEmpty()) {
+            sb.append("Login details emailed to: ").append(String.join(", ", emailed)).append(". ");
+        }
+        if (!manual.isEmpty()) {
+            sb.append("Not emailed (no email address or school email off): ").append(String.join(", ", manual))
+              .append(" - issue login details with reset-credentials.");
+        }
+        return sb.toString().trim();
+    }
+
+    private GuardianCreationResult getOrCreateGuardian(
             String firstName,
             String lastName,
             String phone,
@@ -393,7 +431,7 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
                 ? Optional.empty()
                 : guardianRepository.findByEmailAndTenantId(normalizedEmail, tenantId);
         if (existingByEmail.isPresent()) {
-            return existingByEmail.get();
+            return new GuardianCreationResult(existingByEmail.get(), null);
         }
 
         Optional<Guardian> existingByPhone = guardianRepository.findByPhoneAndTenantId(normalizedPhone, tenantId);
@@ -401,14 +439,14 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
             Guardian g = existingByPhone.get();
             // Critical check: system enforces unique phones, but we must not silently link 
             // the same phone to a different person with a different name.
-            if (!g.getFirstName().equalsIgnoreCase(normalize(firstName)) || 
+            if (!g.getFirstName().equalsIgnoreCase(normalize(firstName)) ||
                 !g.getLastName().equalsIgnoreCase(normalize(lastName))) {
                 throw new io.psyllabus.platform.common.exception.ValidationException(
-                    String.format("Phone number %s is already registered to another person (%s %s)", 
+                    String.format("Phone number %s is already registered to another person (%s %s)",
                         normalizedPhone, g.getFirstName(), g.getLastName())
                 );
             }
-            return g;
+            return new GuardianCreationResult(g, null);
         }
 
         GuardianResponse created = guardianService.createGuardian(new GuardianCreateRequest(
@@ -421,8 +459,9 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
         ));
 
         // Refetch by ID (L1 cache usually hits here)
-        return guardianRepository.findByIdAndTenantId(created.id(), tenantId)
+        Guardian guardian = guardianRepository.findByIdAndTenantId(created.id(), tenantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Guardian created but not found."));
+        return new GuardianCreationResult(guardian, created.credentials());
     }
 
     private void linkGuardianToStudent(UUID studentId, Guardian guardian, UUID tenantId) {
@@ -546,13 +585,13 @@ public class OnboardingBatchServiceImpl implements OnboardingBatchService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public String processOneStaffRow(Map<String, String> row, UUID tenantId) {
+    public ImportedRow processOneStaffRow(Map<String, String> row, UUID tenantId) {
         return createStaffFromRow(row, tenantId);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public String processOneStudentRow(Map<String, String> row, UUID tenantId) {
+    public ImportedRow processOneStudentRow(Map<String, String> row, UUID tenantId) {
         return createStudentAndGuardiansFromRow(row, tenantId);
     }
 }

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<p>Hello <span th:text="${toName}">there</span>,</p>
+<p><strong th:text="${schoolName}">Your school</strong> has created your Psyllabus account
+    (<span th:text="${roleLabel}">account</span>).</p>
+<p>Use these details to sign in for the first time:</p>
+<p>
+    <strong>Portal URL:</strong> <a th:href="${loginUrl}" th:text="${loginUrl}">https://school.psyllabus.co.ke</a><br/>
+    <strong>Login ID:</strong> <span th:text="${loginId}">your-login</span><br/>
+    <strong>Temporary Password:</strong> <span th:text="${tempPassword}">Xy7#kP2m...</span>
+</p>
+<p>This password works once: you will be asked to choose your own password as soon as you sign in.
+    If you did not expect this email, contact your school.</p>
+<p>Best regards,<br/>The Psyllabus Team</p>
+</body>
+</html>

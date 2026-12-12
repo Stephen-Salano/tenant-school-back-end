@@ -95,8 +95,9 @@ class OnboardingBatchServiceImplTest {
 
         when(guardianRepository.findByPhoneAndTenantId(phone, tenantId)).thenReturn(Optional.of(existing));
 
-        Guardian result = ReflectionTestUtils.invokeMethod(onboardingBatchService, "getOrCreateGuardian",
+        Object creation = ReflectionTestUtils.invokeMethod(onboardingBatchService, "getOrCreateGuardian",
                 "john", "DOE", phone, null, "FATHER", tenantId);
+        Guardian result = ReflectionTestUtils.invokeMethod(creation, "guardian");
 
         assertNotNull(result);
         assertEquals("John", result.getFirstName());
@@ -109,7 +110,7 @@ class OnboardingBatchServiceImplTest {
         String phone = "0712345678";
 
         GuardianResponse response = new GuardianResponse(
-                guardianId, UUID.randomUUID(), "New", "Guardian", phone, "new@guard.com", RelationshipType.OTHER
+                guardianId, UUID.randomUUID(), "New", "Guardian", phone, "new@guard.com", RelationshipType.OTHER, null
         );
         when(guardianService.createGuardian(any(GuardianCreateRequest.class))).thenReturn(response);
 
@@ -117,8 +118,9 @@ class OnboardingBatchServiceImplTest {
         created.setId(guardianId);
         when(guardianRepository.findByIdAndTenantId(guardianId, tenantId)).thenReturn(Optional.of(created));
 
-        Guardian result = ReflectionTestUtils.invokeMethod(onboardingBatchService, "getOrCreateGuardian",
+        Object creation = ReflectionTestUtils.invokeMethod(onboardingBatchService, "getOrCreateGuardian",
                 "New", "Guardian", phone, "new@guard.com", "OTHER", tenantId);
+        Guardian result = ReflectionTestUtils.invokeMethod(creation, "guardian");
 
         assertNotNull(result);
         assertEquals(guardianId, result.getId());

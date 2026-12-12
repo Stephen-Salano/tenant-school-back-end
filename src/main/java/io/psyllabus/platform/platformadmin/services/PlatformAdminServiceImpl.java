@@ -17,6 +17,7 @@ import io.psyllabus.platform.platformadmin.dto.responses.PlatformKpiResponse;
 import io.psyllabus.platform.platformadmin.entities.PlatformAdmin;
 import io.psyllabus.platform.platformadmin.repositories.PlatformAdminRepository;
 import io.psyllabus.platform.school.dto.request.SchoolCreateRequest;
+import io.psyllabus.platform.onboarding.service.OnboardingNotificationService;
 import io.psyllabus.platform.school.dto.responses.SchoolOnboardResponse;
 import io.psyllabus.platform.school.dto.responses.SchoolSummaryResponse;
 import io.psyllabus.platform.school.entities.School;
@@ -62,6 +63,7 @@ public class PlatformAdminServiceImpl implements PlatformAdminService {
     private final PlatformAdminRepository platformAdminRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
+    private final OnboardingNotificationService onboardingNotificationService;
 
     // School Provisioning
 
@@ -87,19 +89,24 @@ public class PlatformAdminServiceImpl implements PlatformAdminService {
 
         log.info("School provisioned: schoolId={}, provisionedBy={}", school.getId(), adminId);
 
-        //Rebuild the response with provisionedByAdmin stamped
+        // Rebuild the response with provisionedByAdmin stamped
         // SchoolServiceImpl returns null for this field since it has no platform context.
-        return new SchoolOnboardResponse(
+        SchoolOnboardResponse response = new SchoolOnboardResponse(
                 base.schoolId(),
                 base.schoolName(),
                 base.subdomainPrefix(),
                 base.adminEmail(),
+                base.adminFirstName(),
                 base.adminTempPassword(),
                 base.portalLoginUrl(),
                 base.planType(),
                 base.provisionedAt(),
                 adminId
         );
+
+        onboardingNotificationService.queueAdminWelcome(response);
+
+        return response;
     }
 
     @Override

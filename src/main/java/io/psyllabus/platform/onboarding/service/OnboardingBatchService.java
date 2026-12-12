@@ -18,9 +18,9 @@ public interface OnboardingBatchService {
 
     ImportJob markProcessing(UUID jobId, UUID tenantId);
 
-    String processOneStaffRow(Map<String, String> row, UUID tenantId);
+    ImportedRow processOneStaffRow(Map<String, String> row, UUID tenantId);
 
-    String processOneStudentRow(Map<String, String> row, UUID tenantId);
+    ImportedRow processOneStudentRow(Map<String, String> row, UUID tenantId);
 
     BatchResult processStaffBatch(UUID jobId, UUID tenantId, List<Map<String, String>> rows);
 
@@ -29,6 +29,14 @@ public interface OnboardingBatchService {
     ImportJob finalizeJob(UUID jobId, UUID tenantId);
 
     ImportJob failJob(UUID jobId, UUID tenantId, String reason);
+
+    /**
+     * A successfully imported row.
+     *
+     * @param identifier the employee or admission number
+     * @param message    outcome text, including how each account's credentials were delivered
+     */
+    record ImportedRow(String identifier, String message) {}
 
     record BatchResult(
             int successCount,

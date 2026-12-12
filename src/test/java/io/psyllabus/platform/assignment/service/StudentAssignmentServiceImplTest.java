@@ -23,6 +23,7 @@ import io.psyllabus.platform.staff.entities.Staff;
 import io.psyllabus.platform.staff.repository.StaffRepository;
 import io.psyllabus.platform.student.entities.Student;
 import io.psyllabus.platform.student.repository.StudentRepository;
+import io.psyllabus.platform.assignment.dto.response.AssignmentDetailResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -106,9 +107,7 @@ class StudentAssignmentServiceImplTest {
         when(assignmentSubmissionRepository.findByAssignmentIdAndStudentIdAndTenantId(assignmentId, studentId, tenantId))
                 .thenReturn(Optional.of(submission));
         when(assignmentRepository.findByIdAndTenantId(assignmentId, tenantId)).thenReturn(Optional.of(assignment));
-        when(subjectRepository.findByIdAndTenantId(subjectId, tenantId)).thenReturn(Optional.of(Subject.builder().id(subjectId).tenantId(tenantId).name("English").build()));
-        when(schoolClassRepository.findByIdAndTenantId(classId, tenantId)).thenReturn(Optional.of(SchoolClass.builder().id(classId).tenantId(tenantId).name("Grade 5").build()));
-        when(staffRepository.findByIdAndTenantId(teacherId, tenantId)).thenReturn(Optional.of(Staff.builder().id(teacherId).tenantId(tenantId).firstName("Jane").lastName("Teacher").build()));
+        when(assignmentRepository.findDetailById(assignmentId, tenantId)).thenAnswer(inv -> Optional.of(detailOf(assignment)));
         when(gradingSchemeRepository.findByTenantIdAndIsDefaultTrue(tenantId)).thenReturn(Optional.empty());
         when(assignmentAttachmentRepository.findAllByAssignmentIdAndTenantId(assignmentId, tenantId)).thenReturn(List.of());
         when(submissionAttachmentRepository.findAllBySubmissionIdAndTenantId(submissionId, tenantId)).thenReturn(List.of());
@@ -124,5 +123,15 @@ class StudentAssignmentServiceImplTest {
         ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
         verify(rabbitTemplate).convertAndSend(anyString(), anyString(), eventCaptor.capture());
         assertTrue(eventCaptor.getValue().toString().contains(submissionId.toString()));
+    }
+
+    /** Mirrors the projection returned by AssignmentRepository.findDetailById for the entity's current state. */
+    private static AssignmentDetailResponse detailOf(Assignment a) {
+        return new AssignmentDetailResponse(
+                a.getId(), a.getClassId(), "Class", a.getSubjectId(), "Subject",
+                a.getAcademicTermId(), a.getStaffId(), "Jane Teacher", a.getTitle(), a.getDescription(),
+                a.getInstructions(), a.getAssignmentType(), a.getMaxScore(), a.getDueDate(), a.getPostedAt(),
+                a.getClosedAt(), a.getArchivedAt(), a.getStatus(), List.of()
+        );
     }
 }

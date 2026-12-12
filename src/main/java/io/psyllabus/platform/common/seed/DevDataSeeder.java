@@ -29,6 +29,9 @@ import io.psyllabus.platform.branch.repository.BranchRepository;
 import io.psyllabus.platform.branch.services.BranchService;
 import io.psyllabus.platform.common.annotation.SystemProcess;
 import io.psyllabus.platform.common.util.TenantContext;
+import io.psyllabus.platform.auth.repository.UserRepository;
+import io.psyllabus.platform.auth.enums.UserType;
+import io.psyllabus.platform.auth.entities.User;
 import io.psyllabus.platform.guardian.dto.request.GuardianCreateRequest;
 import io.psyllabus.platform.guardian.dto.responses.GuardianResponse;
 import io.psyllabus.platform.guardian.enums.RelationshipType;
@@ -59,6 +62,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -77,6 +81,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private final PlatformAdminRepository platformAdminRepository;
     private final BranchRepository branchRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserRepository userRepository;
     private final BranchService branchService;
     private final AcademicYearService academicYearService;
     private final AcademicTermService academicTermService;
@@ -365,6 +370,7 @@ public class DevDataSeeder implements ApplicationRunner {
             guardianService.linkToStudent(guardians.get(7).id(), students.get(7).id());
             log.info("[DevSeed] Created and linked {} guardians", guardians.size());
 
+            applyDevPasswords(school.schoolId());
             logStMarysCredentials(school);
 
         } catch (Exception e) {
@@ -571,6 +577,7 @@ public class DevDataSeeder implements ApplicationRunner {
             guardianService.linkToStudent(guardians.get(5).id(), students.get(5).id());
             log.info("[DevSeed] Created and linked {} guardians", guardians.size());
 
+            applyDevPasswords(school.schoolId());
             logRiversideCredentials(school);
 
         } catch (Exception e) {
@@ -596,37 +603,58 @@ public class DevDataSeeder implements ApplicationRunner {
                 });
     }
 
+    /**
+     * Services give every new account a random temporary password. For local testing,
+     * replace those with the known passwords shown in the banners and skip the forced change.
+     */
+    private void applyDevPasswords(UUID tenantId) {
+        Map<UserType, String> devPasswords = Map.of(
+                UserType.STAFF, "Teacher@123",
+                UserType.STUDENT, "Student@123",
+                UserType.PARENT, "Parent@123");
+        devPasswords.forEach((type, password) -> {
+            String hash = passwordEncoder.encode(password);
+            List<User> users = userRepository.findAllByTenantIdAndUserType(tenantId, type);
+            users.forEach(u -> {
+                u.setHashedPassword(hash);
+                u.setMustChangePassword(false);
+            });
+            userRepository.saveAll(users);
+        });
+        log.info("[DevSeed] Dev passwords applied for tenant {}", tenantId);
+    }
+
     private void logStMarysCredentials(SchoolOnboardResponse school) {
         log.info("""
                 ╔════════════════════════════════════════════════════════════════╗
                 ║         DEV SEED — ST. MARY'S ACADEMY (stmary)                  ║
-                ║  Header: X-Tenant-ID: stmary  |  Auth: admission number        ║
+                ║  Header: X-Tenant-ID: stmary  |  Auth: username / email        ║
                 ╠════════════════════════════════════════════════════════════════╣
                 ║  Role       │ Username / Email           │ Password              ║
                 ╠════════════════════════════════════════════════════════════════╣
                 ║  ADMIN      │ admin@stmary.ac.ke         │ Admin@123             ║
-                ║  TEACHER 1  │ EMP-0001                   │ EMP-0001              ║
-                ║  TEACHER 2  │ EMP-0002                   │ EMP-0002              ║
-                ║  TEACHER 3  │ EMP-0003                   │ EMP-0003              ║
-                ║  TEACHER 4  │ EMP-0004                   │ EMP-0004              ║
-                ║  TEACHER 5  │ EMP-0005                   │ EMP-0005              ║
-                ║  TEACHER 6  │ EMP-0006                   │ EMP-0006              ║
-                ║  TEACHER 7  │ EMP-0007                   │ EMP-0007              ║
-                ║  TEACHER 8  │ EMP-0008                   │ EMP-0008              ║
-                ║  STUDENT 1  │ ADM-00001                  │ ADM-00001             ║
-                ║  STUDENT 2  │ ADM-00002                  │ ADM-00002             ║
-                ║  STUDENT 3  │ ADM-00003                  │ ADM-00003             ║
-                ║  STUDENT 4  │ ADM-00004                  │ ADM-00004             ║
-                ║  STUDENT 5  │ ADM-00005                  │ ADM-00005             ║
-                ║  STUDENT 6  │ ADM-00006                  │ ADM-00006             ║
-                ║  STUDENT 7  │ ADM-00007                  │ ADM-00007             ║
-                ║  STUDENT 8  │ ADM-00008                  │ ADM-00008             ║
-                ║  STUDENT 9  │ ADM-00009                  │ ADM-00009             ║
-                ║  STUDENT 10 │ ADM-00010                  │ ADM-00010             ║
-                ║  STUDENT 11 │ ADM-00011                  │ ADM-00011             ║
-                ║  STUDENT 12 │ ADM-00012                  │ ADM-00012             ║
-                ║  PARENT 1   │ john.odhiambo@gmail.com    │ 0712000001            ║
-                ║  PARENT 2   │ mary.hassan@gmail.com      │ 0712000002            ║
+                ║  TEACHER 1  │ EMP-0001                   │ Teacher@123           ║
+                ║  TEACHER 2  │ EMP-0002                   │ Teacher@123           ║
+                ║  TEACHER 3  │ EMP-0003                   │ Teacher@123           ║
+                ║  TEACHER 4  │ EMP-0004                   │ Teacher@123           ║
+                ║  TEACHER 5  │ EMP-0005                   │ Teacher@123           ║
+                ║  TEACHER 6  │ EMP-0006                   │ Teacher@123           ║
+                ║  TEACHER 7  │ EMP-0007                   │ Teacher@123           ║
+                ║  TEACHER 8  │ EMP-0008                   │ Teacher@123           ║
+                ║  STUDENT 1  │ ADM-00001                  │ Student@123           ║
+                ║  STUDENT 2  │ ADM-00002                  │ Student@123           ║
+                ║  STUDENT 3  │ ADM-00003                  │ Student@123           ║
+                ║  STUDENT 4  │ ADM-00004                  │ Student@123           ║
+                ║  STUDENT 5  │ ADM-00005                  │ Student@123           ║
+                ║  STUDENT 6  │ ADM-00006                  │ Student@123           ║
+                ║  STUDENT 7  │ ADM-00007                  │ Student@123           ║
+                ║  STUDENT 8  │ ADM-00008                  │ Student@123           ║
+                ║  STUDENT 9  │ ADM-00009                  │ Student@123           ║
+                ║  STUDENT 10 │ ADM-00010                  │ Student@123           ║
+                ║  STUDENT 11 │ ADM-00011                  │ Student@123           ║
+                ║  STUDENT 12 │ ADM-00012                  │ Student@123           ║
+                ║  PARENT 1   │ john.odhiambo@gmail.com    │ Parent@123            ║
+                ║  PARENT 2   │ mary.hassan@gmail.com      │ Parent@123            ║
                 ╠════════════════════════════════════════════════════════════════╣
                 ║  School ID: {}                                             ║
                 ║  Academic: 2025 (archived), 2026 (current), 3 terms/year  ║
@@ -639,29 +667,28 @@ public class DevDataSeeder implements ApplicationRunner {
         log.info("""
                 ╔════════════════════════════════════════════════════════════════╗
                 ║         DEV SEED — RIVERSIDE ACADEMY (riverside)               ║
-                ║  Header: X-Tenant-ID: riverside  |  Auth: email vanity domain   ║
+                ║  Header: X-Tenant-ID: riverside  |  Auth: username / email     ║
                 ╠════════════════════════════════════════════════════════════════╣
                 ║  Role       │ Username / Email             │ Password            ║
                 ╠════════════════════════════════════════════════════════════════╣
                 ║  ADMIN      │ admin@riverside.ac.ke        │ Admin@123           ║
-                ║  TEACHER 1  │ EMP-R001                     │ EMP-R001            ║
-                ║  TEACHER 2  │ EMP-R002                     │ EMP-R002            ║
-                ║  TEACHER 3  │ EMP-R003                     │ EMP-R003            ║
-                ║  TEACHER 4  │ EMP-R004                     │ EMP-R004            ║
-                ║  TEACHER 5  │ EMP-R005                     │ EMP-R005            ║
-                ║  TEACHER 6  │ EMP-R006                     │ EMP-R006            ║
-                ║  STUDENT 1  │ ADM-R0001                     │ ADM-R0001           ║
-                ║  STUDENT 2  │ ADM-R0002                     │ ADM-R0002           ║
-                ║  STUDENT 3  │ ADM-R0003                     │ ADM-R0003           ║
-                ║  STUDENT 4  │ ADM-R0004                     │ ADM-R0004           ║
-                ║  STUDENT 5  │ ADM-R0005                     │ ADM-R0005           ║
-                ║  STUDENT 6  │ ADM-R0006                     │ ADM-R0006           ║
-                ║  STUDENT 7  │ ADM-R0007                     │ ADM-R0007           ║
-                ║  STUDENT 8  │ ADM-R0008                     │ ADM-R0008           ║
-                ║  STUDENT 9  │ ADM-R0009                     │ ADM-R0009           ║
-                ║  STUDENT 10 │ ADM-R0010                     │ ADM-R0010           ║
-                ║  PARENT 1   │ james.apondi@gmail.com       │ 0713000001          ║
-                ║  PARENT 2   │ mary.auma@gmail.com          │ 0713000002          ║
+                ║  TEACHER 1  │ EMP-R001                     │ Teacher@123         ║
+                ║  TEACHER 2  │ EMP-R002                     │ Teacher@123         ║
+                ║  TEACHER 3  │ EMP-R003                     │ Teacher@123         ║
+                ║  TEACHER 4  │ EMP-R004                     │ Teacher@123          ║  TEACHER 5  │ EMP-R005                     │ Teacher@123║
+                ║  TEACHER 6  │ EMP-R006                     │ Teacher@123         ║
+                ║  STUDENT 1  │ ADM-R0001                    │ Student@123         ║
+                ║  STUDENT 2  │ ADM-R0002                    │ Student@123         ║
+                ║  STUDENT 3  │ ADM-R0003                    │ Student@123         ║
+                ║  STUDENT 4  │ ADM-R0004                    │ Student@123         ║
+                ║  STUDENT 5  │ ADM-R0005                    │ Student@123         ║
+                ║  STUDENT 6  │ ADM-R0006                    │ Student@123         ║
+                ║  STUDENT 7  │ ADM-R0007                    │ Student@123         ║
+                ║  STUDENT 8  │ ADM-R0008                    │ Student@123         ║
+                ║  STUDENT 9  │ ADM-R0009                    │ Student@123         ║
+                ║  STUDENT 10 │ ADM-R0010                    │ Student@123         ║
+                ║  PARENT 1   │ james.apondi@gmail.com       │ Parent@123          ║
+                ║  PARENT 2   │ mary.auma@gmail.com          │ Parent@123          ║
                 ╠════════════════════════════════════════════════════════════════╣
                 ║  School ID: {}                                             ║
                 ║  Academic: 2026 (current), 3 terms  |  Classes: 4 (Grade 1-2) ║
