@@ -83,8 +83,8 @@ Before contributing, ensure you have:
 
 ### 1. Clone
 ```bash
-git clone git@github.com:Stephen-Salano/tenant-school-back-end.git
-cd tenant-school-back-end
+git clone <repository-url> psyllabus-platform-api   # SSH or HTTPS URL of the repository
+cd psyllabus-platform-api
 ```
 Team members push branches to this repository directly. Outside contributors fork it first and open PRs from their fork.
 
@@ -1093,8 +1093,8 @@ Regular contributors may be invited to become maintainers. Criteria:
 
 If you have questions about contributing:
 
-1. Check existing [GitHub Discussions](https://github.com/your-org/school-management-system/discussions)
-2. Review [GitHub Issues](https://github.com/your-org/school-management-system/issues)
+1. Check the repository's **Discussions** tab (if enabled)
+2. Review the repository's **Issues** tab
 
 ---
 

@@ -27,7 +27,7 @@ The backend for **Psyllabus**, a multi-tenant SaaS platform for running Kenyan s
 You need **JDK 21** and **Docker** (with Compose v2).
 
 ```bash
-git clone git@github.com:Stephen-Salano/tenant-school-back-end.git && cd tenant-school-back-end
+git clone <repository-url> psyllabus-platform-api && cd psyllabus-platform-api
 cp .env.example .env          # set DEV_SIGNING_KEY (openssl rand -base64 32) and Mailtrap credentials
 docker compose up -d          # Postgres, Redis, RabbitMQ (+ Prometheus, Grafana, Loki, Alloy)
 set -a; source .env; set +a

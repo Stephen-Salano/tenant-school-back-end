@@ -27,8 +27,8 @@ This guide takes a fresh machine to a running API with two seeded demo schools. 
 ## 2. Clone and configure
 
 ```bash
-git clone git@github.com:Stephen-Salano/tenant-school-back-end.git
-cd tenant-school-back-end
+git clone <repository-url> psyllabus-platform-api   # SSH or HTTPS URL of the repository
+cd psyllabus-platform-api
 cp .env.example .env
 ```
 
