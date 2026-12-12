@@ -141,7 +141,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"identifier\": \"platform@psyllabus.io\", \"password\": \"PlatformAdmin@123\"}",
+              "raw": "{\"username\": \"platform-admin\", \"password\": \"PlatformAdmin@123\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -149,12 +149,13 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
+              "raw": "{{baseUrl}}/api/platform/auth/login",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
+                "platform",
                 "auth",
                 "login"
               ]
@@ -190,7 +191,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"identifier\": \"admin@stmary.ac.ke\", \"password\": \"Admin@123\"}",
+              "raw": "{\"username\": \"admin@stmary.ac.ke\", \"password\": \"Admin@123\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -239,7 +240,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"identifier\": \"EMP-0001\", \"password\": \"EMP-0001\"}",
+              "raw": "{\"username\": \"EMP-0001\", \"password\": \"Teacher@123\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -288,7 +289,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"identifier\": \"ADM-00001\", \"password\": \"ADM-00001\"}",
+              "raw": "{\"username\": \"ADM-00001\", \"password\": \"Student@123\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -337,7 +338,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"identifier\": \"john.odhiambo@gmail.com\", \"password\": \"0712000001\"}",
+              "raw": "{\"username\": \"john.odhiambo@gmail.com\", \"password\": \"Parent@123\"}",
               "options": {
                 "raw": {
                   "language": "json"

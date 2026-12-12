@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -61,6 +59,8 @@ services:
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # scrape the app running on the host (Linux needs this)
     networks:
       - psyllabus-network
 
@@ -94,7 +94,7 @@ services:
     ports:
       - "12345:12345"   # Alloy web UI — http://localhost:12345
     volumes:
-      - /home/salano/IdeaProjects/Psyllabus Platform API/logs:/logs
+      - ./logs:/logs   # the app writes logs/psyllabus.log relative to the project root
       - ./alloy-config.alloy:/etc/alloy/config.alloy
       - alloy_data:/var/lib/alloy/data   # buffer storage
     command: >
