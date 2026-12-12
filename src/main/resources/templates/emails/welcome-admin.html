@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<p>Hi <span th:text="${toName}">Admin</span>,</p>
+<p>Great news! Your school, <strong th:text="${schoolName}">School Name</strong>, is now officially live on Psyllabus. We are thrilled to have you on board!</p>
+<p>Ready to get started? Use these details to access your dashboard for the first time:</p>
+<p>
+    <strong>Portal URL:</strong> <a th:href="${loginUrl}" th:text="${loginUrl}">https://school.psyllabus.co.ke</a><br/>
+    <strong>Email:</strong> <span th:text="${adminEmail}">admin@school.ac.ke</span><br/>
+    <strong>Temporary Password:</strong> <span th:text="${tempPassword}">Xy7#kP2m...</span>
+</p>
+<p>For security, you’ll be prompted to set a new password as soon as you log in.</p>
+<p>Welcome to the team,<br/>The Psyllabus Team</p>
+</body>
+</html>

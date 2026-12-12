@@ -39,6 +39,7 @@ public record SchoolOnboardResponse(
         String schoolName,
         String subdomainPrefix,
         String adminEmail,
+        String adminFirstName,
         String adminTempPassword, // Plain text, shown ONCE
         String portalLoginUrl, // e.g https://stmary.psyllabus.co.ke
         PlanType planType,

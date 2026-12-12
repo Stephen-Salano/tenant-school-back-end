@@ -78,12 +78,6 @@ africas-talking:
 #  upload-preset: ${CLOUDINARY_UPLOAD_PRESET:psyllabus_dev}
 #  folder-prefix: ${CLOUDINARY_FOLDER_PREFIX:psyllabus}
 
-# Resend Email Configuration
-resend:
-  api-key: ${RESEND_API_KEY:re_test_xxxx}
-  from: ${RESEND_FROM:noreply@psyllabus.co.ke}
-  support-email: ${SUPPORT_EMAIL:support@psyllabus.co.ke}
-
 # Onboarding Configuration
 onboarding:
   max-rows: ${ONBOARDING_MAX_ROWS:500}
@@ -100,6 +94,26 @@ jwt:
 
 #application-specific properties
 app:
+  # Email Configuration (SMTP — no Resend SDK)
+  # Only the provider selected by app.email.provider is validated at startup;
+  # the other block may stay empty. Schools send through their own Resend key
+  # (tenant secret RESEND_API_KEY); this block is the platform account.
+  email:
+    provider: ${EMAIL_PROVIDER:mailtrap}           # "mailtrap" or "resend"
+    stagger-ms: ${EMAIL_STAGGER_MS:10000}          # delay before each SMTP send (rate-limit protection)
+    from: ${RESEND_FROM:noreply@psyllabus.co.ke}
+    from-name: Psyllabus
+    support-email: ${SUPPORT_EMAIL:support@psyllabus.co.ke}
+    resend:
+      host: smtp.resend.com
+      port: 587
+      username: resend
+      password: ${RESEND_API_KEY:}
+    mailtrap:
+      host: ${MAILTRAP_HOST:sandbox.smtp.mailtrap.io}
+      port: ${MAILTRAP_PORT:2525}
+      username: ${TEST_MAILTRAP_USERNAME:}
+      password: ${TEST_MAILTRAP_PASSWORD:}
   verification-token:
     expiration-minutes: 15 # token expires after 15 minutes
     token-length: 32 # length of the random bytes used for token generation

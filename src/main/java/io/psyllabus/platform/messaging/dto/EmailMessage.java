@@ -8,9 +8,10 @@ import java.util.UUID;
 /**
  * Payload published to {@code psyllabus.notifications.email} queue.
  *
- * <p>K-DPA note: {@code variables} must never contain a plaintext password.
- * Pass {@code loginUrl} and {@code admissionNumber} only — the temp password
- * is communicated by the school admin out-of-band.
+ * <p>K-DPA note: the only secret {@code variables} may carry is a one-time
+ * first-login password ({@code tempPassword}) for the welcome templates. It is
+ * held in {@code outbox_messages} only until relayed, is never written to
+ * {@code processed_messages}, and stops working once the user sets their own.
  *
  * @param idempotencyKey unique key to prevent duplicate sends
  * @param tenantId school/tenant identifier for plan/quota checks
