@@ -14,6 +14,7 @@ import org.mapstruct.MappingConstants;
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface StaffMapper {
 
+    @Mapping(target = "credentials", ignore = true)
     StaffResponse toResponse(Staff staff);
 
     StaffDetailResponse toDetailResponse(Staff staff);

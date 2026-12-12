@@ -20,7 +20,7 @@ import io.psyllabus.platform.common.constants.FeatureConstants;
 import io.psyllabus.platform.common.exception.*;
 import io.psyllabus.platform.common.security.ScopeGuard;
 import io.psyllabus.platform.common.util.PlanUtils;
-import io.psyllabus.platform.common.util.RandomUtils;
+import io.psyllabus.platform.common.util.TemporaryPasswordGenerator;
 import io.psyllabus.platform.common.util.TenantContext;
 import io.psyllabus.platform.subscription.entity.Subscription;
 import io.psyllabus.platform.subscription.service.SubscriptionService;
@@ -99,7 +99,7 @@ public class BranchServiceImpl implements BranchService {
         branch = branchRepository.save(branch);
 
         // 4. Provision Delegation (Branch Admin)
-        String tempPassword = RandomUtils.generateRandomAlphanumeric(12);
+        String tempPassword = TemporaryPasswordGenerator.generate();
         RegisterRequest regRequest = new RegisterRequest(
                 request.adminEmail(),
                 request.adminEmail(),

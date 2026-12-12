@@ -1,5 +1,7 @@
 package io.psyllabus.platform.staff.dto.responses;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import io.psyllabus.platform.auth.dto.responses.CredentialHandover;
 import io.psyllabus.platform.staff.enums.EmploymentStatus;
 
 import java.util.UUID;
@@ -15,6 +17,13 @@ public record StaffResponse(
         String firstName,
         String lastName,
         String email,
-        EmploymentStatus employmentStatus
+        EmploymentStatus employmentStatus,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        CredentialHandover credentials
 ) {
+    /** Copy with first-login credential info; set only on create responses. */
+    public StaffResponse withCredentials(CredentialHandover credentials) {
+        return new StaffResponse(id, userId, employeeNumber, firstName, lastName, email, employmentStatus, credentials);
+    }
+
 }

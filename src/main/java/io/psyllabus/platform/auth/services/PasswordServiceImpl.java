@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.nio.charset.StandardCharsets;
 /**
  * Implementation of PasswordService using BCrypt.
  * BCrypt automatically handles salting and is resistant to rainbow table attacks.
@@ -16,6 +18,8 @@ public class PasswordServiceImpl implements PasswordService {
 
     // injected from the SecurityConfig @Bean
     private final BCryptPasswordEncoder passwordEncoder;
+
+    private static final int MAX_BCRYPT_BYTES = 72;
 
     private static final BCryptPasswordEncoder BATCH = new BCryptPasswordEncoder(10);
 
@@ -58,6 +62,11 @@ public class PasswordServiceImpl implements PasswordService {
 
         // At least8 characters
         if (password.length() < 8){
+            return false;
+        }
+
+        // BCrypt only reads the first 72 bytes; Spring Security rejects longer input.
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BCRYPT_BYTES) {
             return false;
         }
 

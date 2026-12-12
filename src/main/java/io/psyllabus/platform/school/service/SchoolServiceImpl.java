@@ -14,7 +14,7 @@ import io.psyllabus.platform.common.exception.DuplicateResourceException;
 import io.psyllabus.platform.common.exception.InsufficientPermissionException;
 import io.psyllabus.platform.common.exception.ResourceNotFoundException;
 import io.psyllabus.platform.common.exception.ValidationException;
-import io.psyllabus.platform.common.util.RandomUtils;
+import io.psyllabus.platform.common.util.TemporaryPasswordGenerator;
 import io.psyllabus.platform.common.util.TenantContext;
 import io.psyllabus.platform.school.dto.request.SchoolCreateRequest;
 import io.psyllabus.platform.school.dto.request.SchoolProfileUpdateRequest;
@@ -89,7 +89,7 @@ public class SchoolServiceImpl implements SchoolService{
     public SchoolOnboardResponse onboardSchool(SchoolCreateRequest request) {
         String password = (request.adminPassword() != null && !request.adminPassword().isBlank())
                 ? request.adminPassword()
-                : RandomUtils.generateRandomAlphanumeric(12);
+                : TemporaryPasswordGenerator.generate();
         log.info("Provisioning school: subdomain={}, plan={}, adminPasswordProvided={}, passwordLength={}", 
                 request.subdomainPrefix(), request.planType(), 
                 request.adminPassword() != null && !request.adminPassword().isBlank(),
@@ -186,6 +186,7 @@ public class SchoolServiceImpl implements SchoolService{
                 school.getName(),
                 school.getSubdomainPrefix(),
                 request.adminEmail(),
+                request.adminFirstName(),
                 password,
                 buildPortalUrl(request),
                 request.planType(),
@@ -478,6 +479,7 @@ public class SchoolServiceImpl implements SchoolService{
             }
         };
     }
+
 
     private String buildPortalUrl(SchoolCreateRequest request) {
         if (request.subdomainPrefix() != null && !request.subdomainPrefix().isBlank()) {

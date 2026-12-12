@@ -14,6 +14,7 @@ import org.mapstruct.MappingConstants;
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface GuardianMapper {
 
+    @Mapping(target = "credentials", ignore = true)
     GuardianResponse toResponse(Guardian guardian);
 
     GuardianDetailResponse toDetailResponse(Guardian guardian);

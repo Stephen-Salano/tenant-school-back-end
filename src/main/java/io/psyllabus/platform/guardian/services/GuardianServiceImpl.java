@@ -17,10 +17,11 @@ import io.psyllabus.platform.guardian.entities.StudentGuardian;
 import io.psyllabus.platform.guardian.repository.GuardianRepository;
 import io.psyllabus.platform.guardian.repository.StudentGuardianRepository;
 import io.psyllabus.platform.guardian.service.mapper.GuardianMapper;
+import io.psyllabus.platform.auth.services.AccountCredentialService;
+import io.psyllabus.platform.auth.services.AccountCredentialServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,9 +40,7 @@ public class GuardianServiceImpl implements GuardianService {
     private final AuthService authService;
     private final AuditService auditService;
     private final GuardianMapper guardianMapper;
-
-    @Value("${platform.default-passwords.guardian:Parent@123}")
-    private String guardianTempPassword;
+    private final AccountCredentialService accountCredentialService;
 
     /*
      TODO: private final UUID tenantId = TenantContext.getCurrentTenantId(); globally instead of calling it every time
@@ -63,7 +62,8 @@ public class GuardianServiceImpl implements GuardianService {
             throw new DuplicateResourceException("Phone number already exists");
         }
 
-        RegisterRequest userRequest = getRegisterRequest(request);
+        String tempPassword = accountCredentialService.newTemporaryPassword();
+        RegisterRequest userRequest = getRegisterRequest(request, tempPassword);
 
         UserResponse userResponse = authService.register(userRequest);
 
@@ -86,9 +86,10 @@ public class GuardianServiceImpl implements GuardianService {
                 "New guardian created and linked to user account"
         );
 
-        return guardianMapper.toResponse(guardian);
+        var credentials = accountCredentialService.deliverInitialCredentials(userResponse.id(), tempPassword);
+        return guardianMapper.toResponse(guardian).withCredentials(credentials);
     }
-    private @NonNull RegisterRequest getRegisterRequest(GuardianCreateRequest request) {
+    private @NonNull RegisterRequest getRegisterRequest(GuardianCreateRequest request, String tempPassword) {
         UUID tenantId = TenantContext.getCurrentTenantId();
         boolean hasEmail = request.email() != null && !request.email().isBlank();
 
@@ -96,12 +97,13 @@ public class GuardianServiceImpl implements GuardianService {
         String username = hasEmail ? request.email() : ("G-" + tenantId + "-" + request.phone());
 
         // Use email if available; otherwise, provide a tenant-namespaced placeholder email
-        String userEmail = hasEmail ? request.email() : (tenantId + "+" + request.phone() + "@noemail.psyllabus.internal");
+        String userEmail = hasEmail ? request.email()
+                : (tenantId + "+" + request.phone() + AccountCredentialServiceImpl.PLACEHOLDER_EMAIL_DOMAIN);
 
         return new RegisterRequest(
                 username,
                 userEmail,
-                guardianTempPassword,
+                tempPassword,
                 request.firstName(),
                 request.lastName(),
                 request.phone(),

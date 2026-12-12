@@ -15,6 +15,7 @@ import org.mapstruct.MappingConstants;
 public interface StudentMapper {
 
     @Mapping(target = "status", source = "currentStatus")
+    @Mapping(target = "credentials", ignore = true)
     StudentResponse toResponse(Student student);
 
     StudentDetailResponse toDetailResponse(Student student);

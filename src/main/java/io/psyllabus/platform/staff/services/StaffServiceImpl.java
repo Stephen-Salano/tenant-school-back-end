@@ -6,6 +6,7 @@ import io.psyllabus.platform.auth.dto.request.RegisterRequest;
 import io.psyllabus.platform.auth.dto.responses.UserResponse;
 import io.psyllabus.platform.auth.enums.AccessScope;
 import io.psyllabus.platform.auth.enums.UserType;
+import io.psyllabus.platform.auth.services.AccountCredentialService;
 import io.psyllabus.platform.auth.services.AuthService;
 import io.psyllabus.platform.common.dto.PageResponse;
 import io.psyllabus.platform.common.exception.DuplicateResourceException;
@@ -43,6 +44,7 @@ public class StaffServiceImpl implements StaffService {
     private final AuthService authService;
     private final StaffMapper staffMapper;
     private final AuditService auditService;
+    private final AccountCredentialService accountCredentialService;
 
     @Override
     @CacheEvict(value = "userClaims", key = "#result.userId", condition = "#result != null && #result.userId != null")
@@ -62,10 +64,11 @@ public class StaffServiceImpl implements StaffService {
         }
 
         // create user account
+        String tempPassword = accountCredentialService.newTemporaryPassword();
         RegisterRequest userRequest = new RegisterRequest(
-                request.employeeNumber(), // username = employee number
+                request.employeeNumber(),
                 request.email(),
-                request.employeeNumber(), // default password = employee number
+                tempPassword,
                 request.firstName(),
                 request.lastName(),
                 request.phone(),
@@ -93,7 +96,8 @@ public class StaffServiceImpl implements StaffService {
                 "New staff member created and linked to user account"
         );
 
-        return staffMapper.toResponse(staff);
+        var credentials = accountCredentialService.deliverInitialCredentials(userResponse.id(), tempPassword);
+        return staffMapper.toResponse(staff).withCredentials(credentials);
     }
 
     @Override
