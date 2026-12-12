@@ -51,3 +51,9 @@ Gemini.MD
 #API-alignments.md
 #expected-api-structure.md
 #MEMORY.md
+
+### AI agent configs ###
+.codex
+.codex-skills/
+GEMINI.md
+opencode.jsonc
