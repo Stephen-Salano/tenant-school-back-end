@@ -81,46 +81,40 @@ Before contributing, ensure you have:
 
 ## Development Process
 
-### 1. Fork and Clone
+### 1. Clone
 ```bash
-# Fork the repository on GitHub (click "Fork" button)
-
-# Clone your fork
-git clone https://github.com/YOUR-USERNAME/school-management-system.git
-cd school-management-system
-
-# Add upstream remote to keep your fork in sync
-git remote add upstream https://github.com/original-org/school-management-system.git
-
-# Verify remotes
-git remote -v
+git clone <repository-url> psyllabus-platform-api   # SSH or HTTPS URL of the repository
+cd psyllabus-platform-api
 ```
+Team members push branches to this repository directly. Outside contributors fork it first and open PRs from their fork.
 
 ### 2. Set Up Development Environment
 ```bash
 # Copy environment template
 cp .env.example .env
 
-# Edit .env with your local settings
+# Edit .env: DEV_SIGNING_KEY (openssl rand -base64 32) and the Mailtrap sandbox credentials
 nano .env  # or use your preferred editor
 
 # Start Docker services
 docker compose up -d
 
-# Install dependencies
-./mvnw clean install
-
-# Run tests to verify setup
+# Run tests to verify setup (Testcontainers tests need Docker)
 ./mvnw test
+
+# Run the app
+set -a; source .env; set +a
+./mvnw spring-boot:run
 ```
+The full walkthrough and troubleshooting are in [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md).
 
 ### 3. Create a Branch
 
-**Always start from the latest `develop` branch:**
+**Always start from the latest `main` branch.** `main` is protected: changes land only through pull requests, and nobody pushes or force-pushes to it directly.
 ```bash
-# Switch to develop and update
-git checkout develop
-git pull upstream develop
+# Switch to main and update
+git checkout main
+git pull origin main
 
 # Create your feature branch
 git checkout -b feature/your-feature-name
@@ -186,15 +180,12 @@ When working on a specific package (e.g., `student`, `grading`, `payments`):
 # Run tests for specific package
 ./mvnw test -Dtest=io.psyllabus.platform.student.*
 
-# Run with coverage report
-./mvnw test jacoco:report
-
-# View coverage
-open target/site/jacoco/index.html
-
-# Run integration tests
-./mvnw verify -P integration-tests
+# Full build including the Testcontainers integration tests
+./mvnw verify
 ```
+JaCoCo coverage isn't configured in `pom.xml` yet. If you add it, update this section.
+
+If you changed an entity, you also need a Flyway migration. See [docs/DATABASE.md](docs/DATABASE.md#adding-a-migration).
 
 ### 6. Commit Your Changes
 ```bash
@@ -204,15 +195,15 @@ git add .
 # Commit with conventional commit message
 git commit -m "feat(student): add bulk enrollment feature"
 
-# Push to your fork
-git push origin feature/your-feature-name
+# Push your branch
+git push -u origin feature/your-feature-name
 ```
 
 ### 7. Create Pull Request
 
-1. Go to your fork on GitHub
+1. Open the repository on GitHub (or run `gh pr create --base main`)
 2. Click **"New Pull Request"**
-3. Select **`develop`** as the base branch (not `main`)
+3. Select **`main`** as the base branch
 4. Fill in the PR template (see below)
 5. Request review from maintainers
 6. Link the related issue (e.g., "Closes #42")
@@ -760,12 +751,12 @@ Closes #101
 
 ### Before Submitting
 
-- [ ] **Code follows style guide** (run `./mvnw spotless:check`)
+- [ ] **Code follows style guide** (no formatter plugin is configured; follow the existing style)
 - [ ] **All tests pass locally** (`./mvnw test`)
 - [ ] **New tests added** for new features/bug fixes
 - [ ] **Test coverage maintained** (80%+ for new code)
 - [ ] **Documentation updated** (README, Javadoc, API docs)
-- [ ] **No merge conflicts** with `develop` branch
+- [ ] **No merge conflicts** with `main`
 - [ ] **Commit messages follow convention**
 - [ ] **Branch name follows convention**
 - [ ] **No secrets or credentials** in code
@@ -839,7 +830,7 @@ Add any other context about the PR here.
     - Check Swagger UI still works
 
 4. **Merge**:
-    - Maintainer squashes and merges to `develop`
+    - Maintainer merges to `main`
     - Delete feature branch after merge
 
 ### Addressing Review Comments
@@ -1037,19 +1028,13 @@ class StudentControllerIntegrationTest {
 ./mvnw clean test
 
 # Specific test class
-./mvnw test -Dtest=StudentServiceTest
+./mvnw test -Dtest=StudentServiceImplTest
 
 # Specific test method
-./mvnw test -Dtest=StudentServiceTest#shouldEnrollStudent_WhenValidInput
+./mvnw test -Dtest=AuthServicePhoneLoginTest#<methodName>
 
-# With coverage
-./mvnw clean test jacoco:report
-
-# View coverage report
-open target/site/jacoco/index.html
-
-# Integration tests only
-./mvnw verify -P integration-tests
+# Database / Flyway integration tests (Testcontainers, need Docker)
+./mvnw test -Dtest='PsyllabusPlatformApiApplicationTests,FlywayUpgradeFromV13Tests'
 
 # Skip tests (only for builds, not PRs)
 ./mvnw clean package -DskipTests
@@ -1108,8 +1093,8 @@ Regular contributors may be invited to become maintainers. Criteria:
 
 If you have questions about contributing:
 
-1. Check existing [GitHub Discussions](https://github.com/your-org/school-management-system/discussions)
-2. Review [GitHub Issues](https://github.com/your-org/school-management-system/issues)
+1. Check the repository's **Discussions** tab (if enabled)
+2. Review the repository's **Issues** tab
 
 ---
 

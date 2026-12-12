@@ -129,7 +129,7 @@ public class DevDataSeeder implements ApplicationRunner {
                 .status(UserStatus.ACTIVE)
                 .build();
         platformAdminRepository.save(admin);
-        log.info("[DevSeed] Platform admin: platform@psyllabus.io / {}", adminPassword);
+        log.info("[DevSeed] Platform admin: username platform-admin (email platform@psyllabus.io) / {}", adminPassword);
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -675,7 +675,8 @@ public class DevDataSeeder implements ApplicationRunner {
                 ║  TEACHER 1  │ EMP-R001                     │ Teacher@123         ║
                 ║  TEACHER 2  │ EMP-R002                     │ Teacher@123         ║
                 ║  TEACHER 3  │ EMP-R003                     │ Teacher@123         ║
-                ║  TEACHER 4  │ EMP-R004                     │ Teacher@123          ║  TEACHER 5  │ EMP-R005                     │ Teacher@123║
+                ║  TEACHER 4  │ EMP-R004                     │ Teacher@123         ║
+                ║  TEACHER 5  │ EMP-R005                     │ Teacher@123         ║
                 ║  TEACHER 6  │ EMP-R006                     │ Teacher@123         ║
                 ║  STUDENT 1  │ ADM-R0001                    │ Student@123         ║
                 ║  STUDENT 2  │ ADM-R0002                    │ Student@123         ║

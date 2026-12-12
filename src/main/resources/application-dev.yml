@@ -24,8 +24,9 @@ spring:
       host: localhost
       port: 6379
       password:
-    # Disable spring-boot-docker-compose auto-start
-    # We start infrastructure manually so local Postgres doesn't conflict with Docker's
+    # spring-boot-docker-compose: on startup, runs `docker compose up` for compose.yaml
+    # unless the services are already running (then it only connects to them).
+    # Set SPRING_DOCKER_COMPOSE_ENABLED=false to manage infrastructure yourself.
   docker:
     compose:
       enabled: true
